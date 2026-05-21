@@ -20,6 +20,7 @@ class Command(BaseCommand):
         except ValueError:
             raise ValueError(f"Could not get product prices for ID: {ids}")
 
+        unresolved_changes = []
 
         for klok_product in klok_products:
             id = klok_product["id"]
@@ -31,8 +32,10 @@ class Command(BaseCommand):
                 change.product = product
                 change.new_price = price
                 change.save()
-                change.mail()
-                
+                unresolved_changes.append(change)
+
             elif product.last_price == price:
                 product.last_discount_price = None
                 product.save()
+
+        return unresolved_changes
