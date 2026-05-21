@@ -118,11 +118,7 @@ class OrderForm(ModelForm):
 class CustomerForm(ModelForm):
     class Meta:
         model = Customer
-        fields = ['moneybird_id', 'vat_type']
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields['vat_type'].choices = Customer.VAT_TYPE
+        fields = ['moneybird_id']
 
 
 class ProductForm(ModelForm):

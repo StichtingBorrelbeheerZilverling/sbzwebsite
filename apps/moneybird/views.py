@@ -27,8 +27,7 @@ class Index(LoginRequiredMixin, ListView):
         context['create_order_form'] = FileForm()
         context['create_order'] = OrderForm()
 
-        # Getting the new customers, products and product types that still need to be mapped.
-        context['new_customers'] = Customer.objects.filter(Q(vat_type__isnull=True) | Q(vat_type__exact=""))
+        # Getting the new products and product types that still need to be mapped.
         context['new_products'] = Product.objects.filter(Q(product_type__isnull=True))
         context['new_product_types'] = ProductType.objects.filter(Q(ledger_account_id__isnull=True) | Q(ledger_account_id__exact=""))
         
