@@ -1,11 +1,13 @@
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
-from django.views.generic import ListView, FormView, DetailView, DeleteView
+from django.views.generic import ListView, FormView, DetailView, DeleteView, View
 from django.contrib import messages
 
 from apps.grolsch.forms import CreateProductFromUrlForm, PriceChangeResolveForm
 from apps.grolsch.models import Product, UnresolvedPriceChange
+from apps.grolsch.management.commands.update_prices import Command
+
 
 
 class ProductList(LoginRequiredMixin, ListView):
@@ -86,3 +88,18 @@ class PriceChangeResolve(LoginRequiredMixin, FormView):
             raise Exception('Impossible')
 
         return super(PriceChangeResolve, self).form_valid(form)
+    
+class UpdatePrices(LoginRequiredMixin, View):
+    def get(self, request):
+        return redirect('grolsch:products')
+
+    def post(self, request):
+        command = Command()
+        unresolved_changes = command.handle()
+        if unresolved_changes:
+            messages.warning(request, f"Updated prices for {len(unresolved_changes)} products. Please resolve the price changes.")
+            return redirect('grolsch:price_changes')
+        else:
+            messages.success(request, "No price changes.")
+            return redirect('grolsch:products')
+

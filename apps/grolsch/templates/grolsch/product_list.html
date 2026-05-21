@@ -19,6 +19,13 @@
         <button role="button" data-toggle="modal" data-target="#form-Product" class="btn btn-secondary btn-sm">
             + Create from URL
         </button>
+        <form method="post" action="{% url 'grolsch:update_prices' %}" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary btn-sm">
+                Update Prices
+            </button>
+        </form>
+
     </h1>
 
     <table class="table">
