@@ -31,14 +31,8 @@ class Settings(models.Model):
 
 
 class Customer(models.Model):
-    VAT_TYPE = (
-        ('0', 'Exclusief BTW'),
-        ('1', 'Inclusief BTW'),
-    )
-
     alexia_name = models.CharField(max_length=100, blank=False, unique=True)
     moneybird_id = models.CharField(max_length=18, blank=True, null=False)
-    vat_type = models.CharField(max_length=1, blank=True, choices=VAT_TYPE)
 
     def get_absolute_url(self):
         return reverse('moneybird:customer_edit', args=(self.pk,))
@@ -80,8 +74,7 @@ class ConceptOrder(models.Model):
 
     def as_moneybird(self):
         result = MoneybirdOrder(reference=self.reference,
-                                contact_id=self.customer.moneybird_id,
-                                customer_vat_type=self.customer.vat_type)
+                                contact_id=self.customer.moneybird_id)
 
         for drink in self.conceptorderdrink_set.all():
             for line in drink.as_moneybird():

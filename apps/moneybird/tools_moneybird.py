@@ -239,13 +239,9 @@ class MoneybirdOrderLine:
 
 
 class MoneybirdOrder:
-    def __init__(self, contact_id, reference, customer_vat_type):
+    def __init__(self, contact_id, reference):
         self.reference = reference
         self.contact_id = contact_id
-        if customer_vat_type == '0' or customer_vat_type == 0:
-            self.prices_incl_vat = False
-        else:
-            self.prices_incl_vat = True
 
         self.lines = []
 
@@ -258,6 +254,6 @@ class MoneybirdOrder:
         return {
             "contact_id": self.contact_id,
             "reference": self.reference,
-            "prices_are_incl_tax": self.prices_incl_vat,
             "details_attributes": lines,
+            "prices_are_incl_tax": True,
         }

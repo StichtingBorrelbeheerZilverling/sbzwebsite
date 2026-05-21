@@ -14,7 +14,7 @@
     {% endfor %}
     {% endif %}
     
-    {% if new_products or new_customers or new_product_types %}
+    {% if new_products or new_product_types %}
         <h1>Unresolved Issues</h1>
         <p>
             Please resolve the following issues before sending any pending concept orders:
@@ -23,11 +23,6 @@
         {% for product in new_products %}
             <li>
                 Please map the new product "<a href="#" class="btn btn-link p-0" data-toggle="modal" data-target="#edit-Product-{{ product.pk }}">{{ product }}</a>" to a Product Type.
-            </li>
-        {% endfor %}
-        {% for customer in new_customers %}
-            <li>
-                Please map the new customer "<a href="#" class="btn btn-link p-0" data-toggle="modal" data-target="#edit-Customer-{{ customer.pk }}">{{ customer }}</a>" to a VAT Type.
             </li>
         {% endfor %}
         {% for product_type in new_product_types %}
