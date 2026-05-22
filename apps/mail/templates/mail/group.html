@@ -6,7 +6,7 @@
     {% if group.outgoing_email %}
         <span class="oi oi-arrow-right"></span>
         {{ group.outgoing_email }}
-    {% elif group.group_destinations.all|length_is:"1" %}
+    {% elif group.group_destinations.all|length == "1" %}
         <span class="oi oi-arrow-right"></span>
         <span class="oi oi-{{ group.group_destinations.all.0.iconic_icon }}"></span>
         {{ group.group_destinations.all.0 }}
@@ -24,7 +24,7 @@
 </p>
 {% endif %}
 {% if group.group_destinations.all %}
-{% if group.outgoing_email or not group.group_destinations.all|length_is:"1" %}
+{% if group.outgoing_email or not group.group_destinations.all|length == "1" %}
 <p>
     Group members:
     <ul style="list-style-type: none">
