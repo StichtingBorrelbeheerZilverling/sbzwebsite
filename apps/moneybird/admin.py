@@ -12,8 +12,8 @@ class ProductAdmin(admin.ModelAdmin):
     list_editable = ('moneybird_id', 'product_type')
 
 class CustomerAdmin(admin.ModelAdmin):
-    list_display = ('alexia_name','moneybird_id','vat_type')
-    list_editable = ('moneybird_id', 'vat_type')
+    list_display = ('alexia_name','moneybird_id')
+    list_editable = ('moneybird_id',)
 
 class ProductTypeAdmin(admin.ModelAdmin):
     list_display = ('name', 'ledger_account_id', 'vat_rate')
