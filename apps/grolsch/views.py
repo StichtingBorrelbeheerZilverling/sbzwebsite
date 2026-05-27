@@ -3,6 +3,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
 from django.views.generic import ListView, FormView, DetailView, DeleteView, View
 from django.contrib import messages
+from django.db import IntegrityError
 
 from apps.grolsch.forms import CreateProductFromUrlForm, PriceChangeResolveForm
 from apps.grolsch.models import Product, UnresolvedPriceChange
@@ -34,6 +35,12 @@ class ProductCreate(LoginRequiredMixin, FormView):
         except ValueError:
             messages.error(self.request, f"Could not get product from URL: {url}")
         
+        except IntegrityError as e: 
+            if 'UNIQUE' in e.args[0]:
+                messages.error(self.request, f"A product with the same Grolsch ID already exists.")
+            else:
+                messages.error(self.request, f"Unknown exception: {e}" )
+
         except Exception as e:
             messages.error(self.request, f"Unknown exception: {e}" )
 

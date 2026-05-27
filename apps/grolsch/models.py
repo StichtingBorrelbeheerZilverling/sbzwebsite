@@ -2,15 +2,15 @@ from django.core.mail import send_mail
 from django.db import models
 from django.template.loader import render_to_string
 from django.urls import reverse
-from django.contrib import messages
 
 from apps.grolsch.tools import DeKlok
 from settings import FULL_URL_PREFIX
 
 
 class Product(models.Model):
-    grolsch_id = models.CharField(max_length=255, blank=False, null=False)
+    grolsch_id = models.CharField(max_length=255, blank=False, null=False, unique=True)
     grolsch_name = models.CharField(max_length=255, blank=False, null=False)
+    grolsch_url = models.URLField(blank=False, null=False)
 
     last_price = models.PositiveIntegerField(null=True, blank=True)
     last_discount_price = models.PositiveIntegerField(null=True, blank=True)
@@ -40,6 +40,7 @@ class Product(models.Model):
 
         product.grolsch_id = response["id"]
         product.grolsch_name = response["name"]
+        product.grolsch_url = url
         product.last_price = Product.str_to_cents(str(response["price"]["actual"]["amount"]))
         product.last_discount_price = None
 

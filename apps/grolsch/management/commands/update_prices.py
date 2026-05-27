@@ -26,8 +26,15 @@ class Command(BaseCommand):
             id = klok_product["id"]
             product = products.filter(grolsch_id=id).first()
             price = int(round(100*klok_product["price"]["actual"]["amount"]))
+            url = (DeKlok.KLOK_URL + klok_product["slug"]) if klok_product["slug"] else (DeKlok.KLOK_URL + "product/" + id)
+
+            if product.grolsch_url != url:
+                # Check if the URL is still correct
+                product.grolsch_url = url
+                product.save()
 
             if product.last_price != price and product.last_discount_price != price:
+                # Check if the current (discount) price is still correct
                 change = UnresolvedPriceChange()
                 change.product = product
                 change.new_price = price
@@ -35,6 +42,7 @@ class Command(BaseCommand):
                 unresolved_changes.append(change)
 
             elif product.last_price == price:
+                # If the current price is equal to the last known price, there is no discount
                 product.last_discount_price = None
                 product.save()
 

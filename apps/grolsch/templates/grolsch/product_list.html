@@ -40,7 +40,7 @@
         <tbody>
             {% for product in product_list %}
                 <tr>
-                    <td>{{ product.grolsch_name }}</td>
+                    <td><a href="{{ product.grolsch_url }}" target="_blank">{{ product.grolsch_name }}</a></td>
                     <td>€ {{ product.last_price_str|default:"–" }}</td>
                     <td>€ {{ product.last_discount_price_str|default:"–" }}</td>
                     <td>

@@ -9,6 +9,7 @@ from settings import DE_KLOK_EMAIL, DE_KLOK_PASSWORD
 class DeKlok:
 	LOGIN_FORM_URL = "https://www.deklokdranken.nl/connect/token"
 	GRAPHQL_URL = "https://www.deklokdranken.nl/graphql"
+	KLOK_URL = "https://www.deklokdranken.nl/"
 
 	def __init__(self):
 		self.session = requests.Session()
@@ -140,7 +141,7 @@ class DeKlok:
 		  ) {
 			name
 			id
-			code
+			slug
 			price {
 			  actual {
 				amount
@@ -191,7 +192,7 @@ class DeKlok:
 			  node {
 				name
 				id
-				code
+				slug
 				price {
 				  actual {
 					amount
