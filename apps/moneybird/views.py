@@ -178,7 +178,7 @@ class OrdersCreateFromFile(LoginRequiredMixin, FormView):
     success_url = reverse_lazy('moneybird:index')
 
     # Adding missing customers and products to the database from file
-    def _create_missing_objects(self, data):
+    def _create_missing_objects(self, request, data):
         for customer in data['drinks'].keys():
             if not Customer.objects.filter(alexia_name=customer).exists():
                 customer_obj = Customer()
@@ -186,16 +186,40 @@ class OrdersCreateFromFile(LoginRequiredMixin, FormView):
                 customer_obj.save()
 
         for product_id, product_name in data['products'].items():
+            product_obj = Product.objects.filter(alexia_id=product_id).first()
+
+            # If the product does not exist, we add it to the DB and MB
+            if product_obj is None:
+                product_obj = Product()
+                product_obj.alexia_id = product_id
+                product_obj.alexia_name = product_name
+                product_obj.save()
+
+                # moneybird, do_redirect = Moneybird.instantiate_or_redirect(request)
+                # if do_redirect: return do_redirect
+                
+                # try:
+                #     # Create the missing product in Moneybird
+                #     moneybird.create_missing_product(request, product_obj, 0)
+                #     messages.success(request, "Product updated successfully in Moneybird.")
+    
+                # except MoneybirdRateLimitExceededException as e:
+                #     messages.error(request, "Rate limit exceeded, try again after {} seconds.".format(e.response.headers['RateLimit-Remaining']))
+    
+                # except MoneybirdAPIException as e:
+                #     messages.error(request, "Failed to create product in Moneybird: {}: {}".format(e, e.response.text))
+
             # If the product already exists, we only update the name
-            product, _ = Product.objects.get_or_create(alexia_id=product_id)
-            product.alexia_name = product_name
-            product.save()
+            else:
+                if product_obj.alexia_name != product_name:
+                    product_obj.alexia_name = product_name
+                    product_obj.save()
 
 
     def form_valid(self, form):
         data = form.cleaned_json
 
-        self._create_missing_objects(data)
+        self._create_missing_objects(self.request, data)
 
         for customer_name, drinks in data['drinks'].items():
             order = ConceptOrder()
@@ -283,7 +307,7 @@ class OrdersSendSelectedView(LoginRequiredMixin, View):
 
                 try:
                     moneybird_order = order.as_moneybird()
-                    moneybird.create_invoice(moneybird.get_administration(), moneybird_order)
+                    moneybird.create_invoice(moneybird_order)
                 
                 except MoneybirdAccountLimitReachedException:
                     messages.error(request, "Failed to create invoice for {}. Invoice limit reached.".format(order.customer.alexia_name))
@@ -369,8 +393,7 @@ class ProductUpdate(LoginRequiredMixin, View):
             
             try:
                 # Try to update the product in Moneybird, if it doesn't exist the moneybird_id is removed
-                administration = moneybird.get_administration()
-                moneybird.update_product(administration, form.instance.moneybird_id, form.instance.as_moneybird_dict())
+                moneybird.update_product(form.instance.moneybird_id, form.instance.as_moneybird_update_dict())
                 messages.success(request, "Product updated successfully in Moneybird.")
 
             except MoneybirdNotFoundException:

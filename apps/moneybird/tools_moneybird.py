@@ -4,6 +4,8 @@ import requests
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.contrib import messages
+from django.utils.safestring import mark_safe
+from html import escape
 
 import settings
 from apps.moneybird.exceptions import *
@@ -33,6 +35,7 @@ class Moneybird:
             self.access_token_expiry = None
 
         self._auth()
+        self.administration = self._get_administration()
 
     @staticmethod
     def instantiate_or_redirect(request, *args, **kwargs):
@@ -133,6 +136,10 @@ class Moneybird:
         }, json=data)
 
         return self._response_handling(response)
+
+    def _get_administration(self):
+        # We expect the OAuth application to only have one active connection
+        return self._get("administrations").json()[0]['id']
     
     def _response_handling(self, response):
         if response.status_code == 404:
@@ -158,12 +165,11 @@ class Moneybird:
     
     def create_missing_customers(self, request, orders):
         from apps.moneybird.models import Customer
-        administration = self.get_administration()
 
         for customer in Customer.objects.filter(pk__in=orders.values_list('customer_id', flat=True).distinct()):
             if customer.moneybird_id:
                 try:
-                    self.get_customer(administration, customer.moneybird_id)
+                    self.get_customer(customer.moneybird_id)
 
                 except MoneybirdNotFoundException:
                     messages.error(request, "Moneybird customer does not exist. Removing Moneybird ID for customer {}.".format(customer.alexia_name))
@@ -171,22 +177,21 @@ class Moneybird:
                     customer.save()
         
             if not customer.moneybird_id:
-                response = self.create_customer(administration, customer.as_moneybird_dict())
+                response = self.create_customer(customer.as_moneybird_dict())
                 customer.moneybird_id = response.json()['id']
                 customer.save()
                 messages.success(request, "Customer {} created successfully in Moneybird.".format(customer.alexia_name))
 
     def create_missing_products(self, request, orders):
         from apps.moneybird.models import Product
-        administration = self.get_administration()
         
         for product in Product.objects.filter(pk__in=orders.values_list('conceptorderdrink__conceptorderdrinkline__product', flat=True).distinct()):
             if product.moneybird_id:
                 try:
-                    response = self.get_product(administration, product.moneybird_id)
+                    response = self.get_product(product.moneybird_id)
                     moneybird_product = response.json()
                     if moneybird_product['title'] != product.alexia_name:
-                        messages.warning(request, "Product {} has a different name in Moneybird ({}). Consider updating it.".format(product.alexia_name, moneybird_product['title']))
+                        messages.warning(request, mark_safe("Product {} has a different name in Moneybird ({}). <a href='https://moneybird.com/{}/products/{}'>Consider updating it.</a>".format(escape(product.alexia_name), escape(moneybird_product['title']), escape(self.administration), escape(product.moneybird_id))))
                 
                 except MoneybirdNotFoundException:        
                     messages.error(request, "Moneybird Product does not exist. Removing Moneybird ID for product {}.".format(product.alexia_name))
@@ -194,32 +199,34 @@ class Moneybird:
                     product.save()
         
             if not product.moneybird_id:
-                response = self.create_product(administration, product.as_moneybird_dict())
-                product.moneybird_id = response.json()['id']
-                product.save()
-                messages.success(request, "Product {} created successfully in Moneybird.".format(product.alexia_name))
+                # Add product to MB with price 0
+                moneybird_product_id = self.create_missing_product(request, product, 0)
+                messages.error(request, mark_safe("Moneybird Product does not exist for {}. It has been added with price €0,00. <a href='https://moneybird.com/{}/products/{}'>Add the price to the Moneybird Product.</a>".format(escape(product.alexia_name), escape(self.administration), escape(moneybird_product_id))))
 
-    def get_administration(self):
-        # We expect the OAuth application to only have one active connection
-        return self._get("administrations").json()[0]['id']
+    def create_missing_product(self, request, product, price):
+        response = self.create_product(product.as_moneybird_create_dict(price))
+        product.moneybird_id = response.json()['id']
+        product.save()
+        messages.success(request, "Product {} created successfully in Moneybird.".format(product.alexia_name))
+        return product.moneybird_id
 
-    def create_invoice(self, administration, order):
-        return self._post("{}/sales_invoices".format(administration), {'sales_invoice': order.as_dict()})
+    def create_invoice(self, order):
+        return self._post("{}/sales_invoices".format(self.administration), {'sales_invoice': order.as_dict()})
     
-    def get_product(self, administration, product_id):
-        return self._get("{}/products/{}".format(administration, product_id))
+    def get_product(self, product_id):
+        return self._get("{}/products/{}".format(self.administration, product_id))
     
-    def create_product(self, administration, product):
-        return self._post("{}/products".format(administration), {'product': product})
+    def create_product(self, product):
+        return self._post("{}/products".format(self.administration), {'product': product})
 
-    def update_product(self, administration, product_id, product):
-        return self._patch("{}/products/{}".format(administration, product_id), {'product': product})
+    def update_product(self, product_id, product):
+        return self._patch("{}/products/{}".format(self.administration, product_id), {'product': product})
     
-    def get_customer(self, administration, customer_id):
-        return self._get("{}/contacts/{}".format(administration, customer_id))
+    def get_customer(self, customer_id):
+        return self._get("{}/contacts/{}".format(self.administration, customer_id))
 
-    def create_customer(self, administration, customer):
-        return self._post("{}/contacts".format(administration), {'contact': customer})
+    def create_customer(self, customer):
+        return self._post("{}/contacts".format(self.administration), {'contact': customer})
 
 
 class MoneybirdOrderLine:
