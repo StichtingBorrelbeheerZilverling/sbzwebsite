@@ -135,16 +135,9 @@ class Product(models.Model):
     def __str__(self):
         return self.alexia_name
     
-    def as_moneybird_create_dict(self, price):
+    def as_moneybird_dict(self, price):
         return {
             "price": price,
-            "ledger_account_id": self.product_type.ledger_account_id,
-            "title": self.alexia_name,
-            "tax_rate_id": self.product_type.vat_rate.moneybird_id,
-        }
-    
-    def as_moneybird_update_dict(self):
-        return {
             "ledger_account_id": self.product_type.ledger_account_id,
             "title": self.alexia_name,
             "tax_rate_id": self.product_type.vat_rate.moneybird_id,

@@ -122,14 +122,18 @@ class CustomerForm(ModelForm):
 
 
 class ProductForm(ModelForm):
+    price = forms.DecimalField(max_digits=10, decimal_places=2)
+
     class Meta:
         model = Product
-        fields = ['alexia_id', 'alexia_name', 'moneybird_id', 'product_type']
+        fields = ['alexia_id', 'alexia_name', 'product_type', 'price', 'moneybird_id']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['product_type'].required = True
         self.fields['product_type'].empty_label = None
+        self.fields['price'].help_text = 'This price is not saved in the SBZ website, but used to set the products price in Moneybird.'
+        self.fields['moneybird_id'].help_text = 'Warning: editing this field is not recommended. If empty, a new Moneybird product will automatically be made.'
 
 
 class ProductTypeForm(ModelForm):

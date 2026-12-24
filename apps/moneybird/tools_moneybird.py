@@ -204,10 +204,9 @@ class Moneybird:
                 messages.error(request, mark_safe("Moneybird Product does not exist for {}. It has been added with price €0,00. <a href='https://moneybird.com/{}/products/{}'>Add the price to the Moneybird Product.</a>".format(escape(product.alexia_name), escape(self.administration), escape(moneybird_product_id))))
 
     def create_missing_product(self, request, product, price):
-        response = self.create_product(product.as_moneybird_create_dict(price))
+        response = self.create_product(product.as_moneybird_dict(price))
         product.moneybird_id = response.json()['id']
         product.save()
-        messages.success(request, "Product {} created successfully in Moneybird.".format(product.alexia_name))
         return product.moneybird_id
 
     def create_invoice(self, order):

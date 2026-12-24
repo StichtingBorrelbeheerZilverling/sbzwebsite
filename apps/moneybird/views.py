@@ -28,7 +28,8 @@ class Index(LoginRequiredMixin, ListView):
         context['create_order'] = OrderForm()
 
         # Getting the new products and product types that still need to be mapped.
-        context['new_products'] = Product.objects.filter(Q(product_type__isnull=True))
+        #TODO Add difference to moneybird new products and product type new products
+        context['new_products'] = Product.objects.filter(Q(product_type__isnull=True) | Q(moneybird_id__isnull=True))
         context['new_product_types'] = ProductType.objects.filter(Q(ledger_account_id__isnull=True) | Q(ledger_account_id__exact=""))
         
         # All customers are needed, because all customers are editable in the index page
@@ -188,26 +189,12 @@ class OrdersCreateFromFile(LoginRequiredMixin, FormView):
         for product_id, product_name in data['products'].items():
             product_obj = Product.objects.filter(alexia_id=product_id).first()
 
-            # If the product does not exist, we add it to the DB and MB
+            # If the product does not exist, we add it to the DB
             if product_obj is None:
                 product_obj = Product()
                 product_obj.alexia_id = product_id
                 product_obj.alexia_name = product_name
                 product_obj.save()
-
-                # moneybird, do_redirect = Moneybird.instantiate_or_redirect(request)
-                # if do_redirect: return do_redirect
-                
-                # try:
-                #     # Create the missing product in Moneybird
-                #     moneybird.create_missing_product(request, product_obj, 0)
-                #     messages.success(request, "Product updated successfully in Moneybird.")
-    
-                # except MoneybirdRateLimitExceededException as e:
-                #     messages.error(request, "Rate limit exceeded, try again after {} seconds.".format(e.response.headers['RateLimit-Remaining']))
-    
-                # except MoneybirdAPIException as e:
-                #     messages.error(request, "Failed to create product in Moneybird: {}: {}".format(e, e.response.text))
 
             # If the product already exists, we only update the name
             else:
@@ -376,30 +363,46 @@ class ProductUpdate(LoginRequiredMixin, View):
             old_type = Product.objects.get(pk=self.kwargs['pk']).product_type
             old_mb_id = Product.objects.get(pk=self.kwargs['pk']).moneybird_id
             form.save()
-            new_name = form.instance.alexia_name
-            new_type = form.instance.product_type
-            new_mb_id = form.instance.moneybird_id
+
+            product = form.instance
+            new_name = product.alexia_name
+            new_type = product.product_type
+            new_mb_id = product.moneybird_id
+            price = form.cleaned_data["price"]
 
             # Only update Moneybird if product name, type, or moneybird_id has changed
-            if (old_name == new_name) and (old_type == new_type) and (old_mb_id == new_mb_id):
+            if (old_name == new_name) and (old_type == new_type) and (old_mb_id == new_mb_id) and (price is None):
                 return redirect(self.success_url)
-            
-            # Don't update Moneybird product if it doens't exist
-            if not form.instance.moneybird_id:
-                return redirect(self.success_url)
+
 
             moneybird, do_redirect = Moneybird.instantiate_or_redirect(request)
             if do_redirect: return do_redirect
             
             try:
-                # Try to update the product in Moneybird, if it doesn't exist the moneybird_id is removed
-                moneybird.update_product(form.instance.moneybird_id, form.instance.as_moneybird_update_dict())
-                messages.success(request, "Product updated successfully in Moneybird.")
+                if (new_mb_id):
+                    moneybird.update_product(new_mb_id, product.as_moneybird_dict(price))
+                    messages.success(request, "Product {} updated successfully in Moneybird.".format(product.alexia_name))
+                else:
+                    moneybird.create_missing_product(request, product, price)
+                    messages.success(request, "Product {} created successfully in Moneybird.".format(product.alexia_name))
+
 
             except MoneybirdNotFoundException:
-                messages.error(request, "Moneybird Product does not exist. Removing Moneybird ID for product {}.".format(form.instance.alexia_name))
-                form.instance.moneybird_id = ""
-                form.instance.save()
+                messages.error(request, "Moneybird Product does not exist for product {}.".format(product.alexia_name))
+                product.moneybird_id = ""
+                product.save()
+
+                try:
+                    # Create the missing product in Moneybird
+                    moneybird.create_missing_product(request, product, price)
+                    messages.success(request, "Product created successfully in Moneybird.")
+
+                except MoneybirdRateLimitExceededException as e:
+                    messages.error(request, "Rate limit exceeded, try again after {} seconds.".format(e.response.headers['RateLimit-Remaining']))
+                
+                except MoneybirdAPIException as e:
+                    messages.error(request, "Failed to create product in Moneybird: {}: {}".format(e, e.response.text))
+                
  
             except MoneybirdRateLimitExceededException as e:
                 messages.error(request, "Rate limit exceeded, try again after {} seconds.".format(e.response.headers['RateLimit-Remaining']))
@@ -408,6 +411,7 @@ class ProductUpdate(LoginRequiredMixin, View):
                 messages.error(request, "Failed to update product in Moneybird: {}: {}".format(e, e.response.text))
 
             return redirect(self.success_url)
+
         else:
             return render(request, self.template_name, {'form': form})
         
