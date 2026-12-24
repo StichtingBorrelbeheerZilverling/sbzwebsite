@@ -11,6 +11,7 @@
                         {% if widget.data.selected %}selected{% endif %}>{{ widget.choice_label }}</option>
             {% endfor %}
         </select>
+        {% include "bootstrap_form/field_help_text.html" %}
     </div>
 {% else %}
     <div class="form-group">
@@ -23,5 +24,6 @@
                 <label for="{{ field.id_for_label }}-{{ widget.data.value }}">{{ widget.choice_label }}</label>
             </div>
         {% endfor %}
+        {% include "bootstrap_form/field_help_text.html" %}
     </div>
 {% endif %}

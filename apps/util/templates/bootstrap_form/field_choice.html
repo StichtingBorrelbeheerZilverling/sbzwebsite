@@ -10,6 +10,7 @@
                         {% if field.initial == option.0 %}selected{% endif %}>{{ option.1 }}</option>
             {% endfor %}
         </select>
+        {% include "bootstrap_form/field_help_text.html" %}
     </div>
 {% else %}
     <div class="form-group">
@@ -22,5 +23,6 @@
                 <label for="{{ field.id_for_label }}-{{ option.0 }}">{{ option.1 }}</label>
             </div>
         {% endfor %}
+        {% include "bootstrap_form/field_help_text.html" %}
     </div>
 {% endif %}
