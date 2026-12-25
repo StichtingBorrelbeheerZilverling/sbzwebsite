@@ -404,11 +404,11 @@ class ProductUpdate(LoginRequiredMixin, View):
                     except MoneybirdNotFoundException:
                         messages.error(request, "Moneybird Product does not exist for product {}.".format(product.alexia_name))
                         product.moneybird_id = ""
-                        moneybird.create_missing_product(product, price)
+                        moneybird.create_missing_product(product, 0 if price is None else price)
                         messages.success(request, "Product {} created successfully in Moneybird.".format(product.alexia_name))
 
                 else:
-                    moneybird.create_missing_product(product, price)
+                    moneybird.create_missing_product(product, 0 if price is None else price)
                     messages.success(request, "Product {} created successfully in Moneybird.".format(product.alexia_name))
 
             except MoneybirdAPIException as e:
