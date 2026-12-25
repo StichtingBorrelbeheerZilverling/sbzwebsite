@@ -489,12 +489,21 @@ class ProductTypeUpdate(LoginRequiredMixin, UpdateView):
             products = Product.objects.filter(product_type=old_product_type)
             sync_failed = False
 
+            # First check if Ledger Account ID is valid
+            try:
+                moneybird.get_ledger_account(new_product_type.ledger_account_id)
+            except MoneybirdNotFoundException:
+                messages.error(request, "Moneybird Ledger Account ID does not exist.")
+                return redirect(self.success_url)
+
             # For every product in the type, update the product in Moneybird with new VAT Rate and Ledger ID.
             for product in products:
                 if product.moneybird_id:
                     product.product_type = new_product_type
                     try:
                         moneybird.update_product(product.moneybird_id, product.as_moneybird_dict())
+                        messages.success(request, "Product {} updated successfully in Moneybird.".format(product.alexia_name))
+
                     except MoneybirdNotFoundException:
                         messages.error(request, "Moneybird Product does not exist for product {}, removing Moneybird ID and skipping.".format(product.alexia_name))
                         product.moneybird_id = ""

@@ -229,6 +229,9 @@ class Moneybird:
     def create_customer(self, customer):
         return self._post("{}/contacts".format(self.administration), {'contact': customer})
 
+    def get_ledger_account(self, ledger_id):
+        return self._get("{}/ledger_accounts/{}".format(self.administration, ledger_id))
+
 
 class MoneybirdOrderLine:
     def __init__(self, product_id, quantity, description, period):
