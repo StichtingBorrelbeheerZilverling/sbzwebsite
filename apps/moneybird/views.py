@@ -27,12 +27,31 @@ class Index(LoginRequiredMixin, ListView):
         context['create_order_form'] = FileForm()
         context['create_order'] = OrderForm()
 
-        # Getting the new products and product types that still need to be mapped.
-        context['new_products'] = Product.objects.filter(Q(product_type__isnull=True) | Q(moneybird_id__isnull=True) | Q(moneybird_id__exact=""))
-        context['new_product_types'] = ProductType.objects.filter(Q(ledger_account_id__isnull=True) | Q(ledger_account_id__exact=""))
-        
-        # All customers are needed, because all customers are editable in the index page
-        context['customer_list'] = Customer.objects.all()
+        # Only show unmapped products and product types used by pending concept orders
+        pending_orders = ConceptOrder.objects.all()
+        pending_product_ids = ConceptOrderDrinkLine.objects.filter(
+            drink__order__in=pending_orders
+        ).values_list('product_id', flat=True)
+
+        context['new_products'] = Product.objects.filter(
+            pk__in=pending_product_ids
+        ).filter(
+            Q(product_type__isnull=True) |
+            Q(moneybird_id__isnull=True) |
+            Q(moneybird_id__exact="")
+        ).distinct()
+
+        context['new_product_types'] = ProductType.objects.filter(
+            pk__in=Product.objects.filter(pk__in=pending_product_ids).values_list('product_type_id', flat=True)
+        ).filter(
+            Q(ledger_account_id__isnull=True) |
+            Q(ledger_account_id__exact="")
+        ).distinct()
+
+        # Only customers belonging to pending concept orders are editable on the index page
+        context['customer_list'] = Customer.objects.filter(
+            pk__in=pending_orders.values('customer_id')
+        ).distinct()
 
         for customer in context['customer_list']:
             customer.edit_form = CustomerForm(instance=customer)
