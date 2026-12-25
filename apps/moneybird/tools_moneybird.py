@@ -35,7 +35,7 @@ class Moneybird:
             self.access_token_expiry = None
 
         self._auth()
-        self.administration = self._get_administration()
+        self.administration = self._get_administration()["id"]
 
     @staticmethod
     def instantiate_or_redirect(request, *args, **kwargs):
@@ -140,7 +140,7 @@ class Moneybird:
 
     def _get_administration(self):
         # We expect the OAuth application to only have one active connection
-        return self._get("administrations").json()[0]['id']
+        return self._get("administrations").json()[0]
     
     def _response_handling(self, response):
         if response.status_code == 404:
