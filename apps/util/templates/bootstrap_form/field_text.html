@@ -2,6 +2,6 @@
 <div class="form-group">
     <label for="{{ field.id_for_label }}">{{ field.label }}</label>
     {{ field.errors|bootstrap_form_errors }}
-    <input type="text" class="form-control" id="{{ field.id_for_label }}" name="{{ field.name }}" value="{{ field.initial|default:"" }}">
+    <input type="text" class="form-control" id="{{ field.id_for_label }}" name="{{ field.name }}" value="{{ field.value|default_if_none:"" }}">
     {% include "bootstrap_form/field_help_text.html" %}
 </div>

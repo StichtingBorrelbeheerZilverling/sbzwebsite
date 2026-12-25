@@ -122,7 +122,12 @@ class CustomerForm(ModelForm):
 
 
 class ProductForm(ModelForm):
-    price = forms.DecimalField(max_digits=10, decimal_places=2, required=False)
+    price = forms.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        required=False,
+        widget=forms.TextInput(attrs={'inputmode': 'decimal'}),
+    )
 
     class Meta:
         model = Product
