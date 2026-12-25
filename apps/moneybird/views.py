@@ -374,10 +374,10 @@ class ProductUpdate(LoginRequiredMixin, View):
         form = self.form_class(request.POST, instance=self.model.objects.get(pk=self.kwargs['pk']))
 
         if form.is_valid():
-            old_name  = Product.objects.get(pk=self.kwargs['pk']).alexia_name
-            old_type = Product.objects.get(pk=self.kwargs['pk']).product_type
-            old_mb_id = Product.objects.get(pk=self.kwargs['pk']).moneybird_id
-            form.save()
+            old_product = Product.objects.get(pk=self.kwargs['pk'])
+            old_name  = old_product.alexia_name
+            old_type = old_product.product_type
+            old_mb_id = old_product.moneybird_id
 
             product = form.instance
             new_name = product.alexia_name
@@ -387,26 +387,28 @@ class ProductUpdate(LoginRequiredMixin, View):
 
             # Only update Moneybird if product name, type, or moneybird_id has changed
             if (old_name == new_name) and (old_type == new_type) and (old_mb_id == new_mb_id) and (price is None):
+                form.save()
                 return redirect(self.success_url)
 
 
             moneybird, do_redirect = Moneybird.instantiate_or_redirect(request)
             if do_redirect: return do_redirect
-            
+
+            sync_failed = False
+
             try:
                 if new_mb_id:
                     try:
-                        moneybird.update_product(new_mb_id, product.as_moneybird_dict(price))
+                        moneybird.update_product(new_mb_id, product.as_moneybird_dict(None if price is None else price))
+                        messages.success(request, "Product {} updated successfully in Moneybird.".format(product.alexia_name))
                     except MoneybirdNotFoundException:
                         messages.error(request, "Moneybird Product does not exist for product {}.".format(product.alexia_name))
                         product.moneybird_id = ""
-                        product.save()
-                        moneybird.create_missing_product(request, product, price)
-                        messages.success(request, "Product created successfully in Moneybird.")
-                    else:
-                        messages.success(request, "Product {} updated successfully in Moneybird.".format(product.alexia_name))
+                        moneybird.create_missing_product(product, price)
+                        messages.success(request, "Product {} created successfully in Moneybird.".format(product.alexia_name))
+
                 else:
-                    moneybird.create_missing_product(request, product, price)
+                    moneybird.create_missing_product(product, price)
                     messages.success(request, "Product {} created successfully in Moneybird.".format(product.alexia_name))
 
             except MoneybirdAPIException as e:
@@ -414,6 +416,11 @@ class ProductUpdate(LoginRequiredMixin, View):
                     messages.error(request, "Rate limit exceeded, try again after {} seconds.".format(e.response.headers['RateLimit-Remaining']))
                 else:
                     messages.error(request, "Failed to update product in Moneybird: {}: {}".format(e, e.response.text))
+                sync_failed = True
+
+            # Only save when Moneybird has succesfully updated the product
+            if not sync_failed:
+                form.save()
 
             return redirect(self.success_url)
 
@@ -463,6 +470,54 @@ class ProductTypeUpdate(LoginRequiredMixin, UpdateView):
     form_class = ProductTypeForm
     template_name = 'moneybird/forms/product_type_form.html'
     success_url = reverse_lazy('moneybird:product_types')
+
+    def post(self, request, *args, **kwargs):
+        form = self.form_class(request.POST, instance=self.model.objects.get(pk=self.kwargs['pk']))
+
+        if form.is_valid():
+            old_product_type = ProductType.objects.get(pk=self.kwargs['pk'])
+            new_product_type = form.instance
+
+            # Only update stuff if vat rate or Moneybird ID has changed
+            if (old_product_type.vat_rate == new_product_type.vat_rate) and (old_product_type.ledger_account_id == new_product_type.ledger_account_id):
+                form.save()
+                return redirect(self.success_url)
+
+            moneybird, do_redirect = Moneybird.instantiate_or_redirect(request)
+            if do_redirect: return do_redirect
+
+            products = Product.objects.filter(product_type=old_product_type)
+            sync_failed = False
+
+            # For every product in the type, update the product in Moneybird with new VAT Rate and Ledger ID.
+            for product in products:
+                if product.moneybird_id:
+                    product.product_type = new_product_type
+                    try:
+                        moneybird.update_product(product.moneybird_id, product.as_moneybird_dict())
+                    except MoneybirdNotFoundException:
+                        messages.error(request, "Moneybird Product does not exist for product {}, removing Moneybird ID and skipping.".format(product.alexia_name))
+                        product.moneybird_id = ""
+                        product.save()
+                    except MoneybirdAPIException as e:
+                        if isinstance(e, MoneybirdRateLimitExceededException):
+                            messages.error(request, "Rate limit exceeded, try again after {} seconds.".format(e.response.headers['RateLimit-Remaining']))
+                        else:
+                            messages.error(request, "Failed to update product {} in Moneybird: {}: {}".format(product.alexia_name, e, e.response.text))
+                        sync_failed = True
+
+                else:
+                    messages.warning(request, "Moneybird Product does not exist for product {}, skipping.".format(product.alexia_name))
+
+            # Only save when Moneybird has succesfully updated the product
+            if not sync_failed:
+                form.save()
+
+            return redirect(self.success_url)
+
+        else:
+            return render(request, self.template_name, {'form': form})
+
 
 
 class ProductTypeDelete(LoginRequiredMixin, DeleteView):

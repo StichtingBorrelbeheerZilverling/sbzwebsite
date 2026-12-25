@@ -171,7 +171,7 @@ class Moneybird:
             if customer.moneybird_id:
                 try:
                     self.get_customer(customer.moneybird_id)
-                    return
+                    continue
 
                 except MoneybirdNotFoundException:
                     customer.moneybird_id = ""
@@ -202,10 +202,10 @@ class Moneybird:
         
             if not product.moneybird_id:
                 # Add product to MB with price 0
-                moneybird_product_id = self.create_missing_product(request, product, 0)
+                moneybird_product_id = self.create_missing_product(product, 0)
                 messages.error(request, mark_safe("Moneybird Product does not exist for {}. It has been added with price €0,00. <a href='https://moneybird.com/{}/products/{}'>Add the price to the Moneybird Product.</a>".format(escape(product.alexia_name), escape(self.administration), escape(moneybird_product_id))))
 
-    def create_missing_product(self, request, product, price):
+    def create_missing_product(self, product, price):
         response = self.create_product(product.as_moneybird_dict(price))
         product.moneybird_id = response.json()['id']
         product.save()

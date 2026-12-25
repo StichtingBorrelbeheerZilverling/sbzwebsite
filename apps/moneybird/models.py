@@ -135,13 +135,15 @@ class Product(models.Model):
     def __str__(self):
         return self.alexia_name
     
-    def as_moneybird_dict(self, price):
-        return {
-            "price": None if price is None else str(price),
+    def as_moneybird_dict(self, price=None):
+        result = {
             "ledger_account_id": self.product_type.ledger_account_id,
             "title": self.alexia_name,
             "tax_rate_id": self.product_type.vat_rate.moneybird_id,
         }
+        if price is not None:
+            result["price"] = str(price)
+        return result
 
     class Meta:
         ordering = ['alexia_id']
