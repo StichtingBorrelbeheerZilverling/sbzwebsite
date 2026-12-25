@@ -28,8 +28,7 @@ class Index(LoginRequiredMixin, ListView):
         context['create_order'] = OrderForm()
 
         # Getting the new products and product types that still need to be mapped.
-        #TODO Add difference to moneybird new products and product type new products
-        context['new_products'] = Product.objects.filter(Q(product_type__isnull=True) | Q(moneybird_id__isnull=True))
+        context['new_products'] = Product.objects.filter(Q(product_type__isnull=True) | Q(moneybird_id__isnull=True) | Q(moneybird_id__exact=""))
         context['new_product_types'] = ProductType.objects.filter(Q(ledger_account_id__isnull=True) | Q(ledger_account_id__exact=""))
         
         # All customers are needed, because all customers are editable in the index page
@@ -280,11 +279,11 @@ class OrdersSendSelectedView(LoginRequiredMixin, View):
             moneybird.create_missing_customers(request, orders)
             moneybird.create_missing_products(request, orders)
 
-        except MoneybirdRateLimitExceededException as e:
-            messages.error(request, "Rate limit exceeded, try again after {} seconds.".format(e.response.headers['RateLimit-Remaining']))
-
         except MoneybirdAPIException as e:
-            messages.error(request, "Failed to create missing customers or products in Moneybird: {}: {}".format(e, e.response.text))
+            if isinstance(e, MoneybirdRateLimitExceededException):
+                messages.error(request, "Rate limit exceeded, try again after {} seconds.".format(e.response.headers['RateLimit-Remaining']))
+            else:
+                messages.error(request, "Failed to create missing customers or products in Moneybird: {}: {}".format(e, e.response.text))
 
         else:
             for order in orders:
@@ -295,17 +294,14 @@ class OrdersSendSelectedView(LoginRequiredMixin, View):
                 try:
                     moneybird_order = order.as_moneybird()
                     moneybird.create_invoice(moneybird_order)
-                
-                except MoneybirdAccountLimitReachedException:
-                    messages.error(request, "Failed to create invoice for {}. Invoice limit reached.".format(order.customer.alexia_name))
-                    break
-
-                except MoneybirdRateLimitExceededException as e:
-                    messages.error(request, "Rate limit exceeded, try again after {} seconds.".format(e.response.headers['RateLimit-Remaining']))
-                    break
 
                 except MoneybirdAPIException as e:
-                    messages.error(request, "Failed to create invoice for {}: {}".format(order.customer.alexia_name, e.response.text))
+                    if isinstance(e, MoneybirdRateLimitExceededException):
+                        messages.error(request, "Rate limit exceeded, try again after {} seconds.".format(e.response.headers['RateLimit-Remaining']))
+                    elif isinstance(e, MoneybirdAccountLimitReachedException):
+                        messages.error(request, "Failed to create invoice for {}. Invoice limit reached.".format(order.customer.alexia_name))
+                    else:
+                        messages.error(request, "Failed to create invoice for {}: {}".format(order.customer.alexia_name, e.response.text))
 
                 else:
                     messages.success(request, "Invoice created successfully for {}.".format(order.customer.alexia_name))
@@ -379,36 +375,26 @@ class ProductUpdate(LoginRequiredMixin, View):
             if do_redirect: return do_redirect
             
             try:
-                if (new_mb_id):
-                    moneybird.update_product(new_mb_id, product.as_moneybird_dict(price))
-                    messages.success(request, "Product {} updated successfully in Moneybird.".format(product.alexia_name))
+                if new_mb_id:
+                    try:
+                        moneybird.update_product(new_mb_id, product.as_moneybird_dict(price))
+                    except MoneybirdNotFoundException:
+                        messages.error(request, "Moneybird Product does not exist for product {}.".format(product.alexia_name))
+                        product.moneybird_id = ""
+                        product.save()
+                        moneybird.create_missing_product(request, product, price)
+                        messages.success(request, "Product created successfully in Moneybird.")
+                    else:
+                        messages.success(request, "Product {} updated successfully in Moneybird.".format(product.alexia_name))
                 else:
                     moneybird.create_missing_product(request, product, price)
                     messages.success(request, "Product {} created successfully in Moneybird.".format(product.alexia_name))
 
-
-            except MoneybirdNotFoundException:
-                messages.error(request, "Moneybird Product does not exist for product {}.".format(product.alexia_name))
-                product.moneybird_id = ""
-                product.save()
-
-                try:
-                    # Create the missing product in Moneybird
-                    moneybird.create_missing_product(request, product, price)
-                    messages.success(request, "Product created successfully in Moneybird.")
-
-                except MoneybirdRateLimitExceededException as e:
-                    messages.error(request, "Rate limit exceeded, try again after {} seconds.".format(e.response.headers['RateLimit-Remaining']))
-                
-                except MoneybirdAPIException as e:
-                    messages.error(request, "Failed to create product in Moneybird: {}: {}".format(e, e.response.text))
-                
- 
-            except MoneybirdRateLimitExceededException as e:
-                messages.error(request, "Rate limit exceeded, try again after {} seconds.".format(e.response.headers['RateLimit-Remaining']))
-
             except MoneybirdAPIException as e:
-                messages.error(request, "Failed to update product in Moneybird: {}: {}".format(e, e.response.text))
+                if isinstance(e, MoneybirdRateLimitExceededException):
+                    messages.error(request, "Rate limit exceeded, try again after {} seconds.".format(e.response.headers['RateLimit-Remaining']))
+                else:
+                    messages.error(request, "Failed to update product in Moneybird: {}: {}".format(e, e.response.text))
 
             return redirect(self.success_url)
 

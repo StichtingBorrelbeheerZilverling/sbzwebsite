@@ -137,7 +137,7 @@ class Product(models.Model):
     
     def as_moneybird_dict(self, price):
         return {
-            "price": price,
+            "price": None if price is None else str(price),
             "ledger_account_id": self.product_type.ledger_account_id,
             "title": self.alexia_name,
             "tax_rate_id": self.product_type.vat_rate.moneybird_id,

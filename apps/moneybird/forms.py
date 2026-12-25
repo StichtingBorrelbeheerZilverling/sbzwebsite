@@ -122,7 +122,7 @@ class CustomerForm(ModelForm):
 
 
 class ProductForm(ModelForm):
-    price = forms.DecimalField(max_digits=10, decimal_places=2)
+    price = forms.DecimalField(max_digits=10, decimal_places=2, required=False)
 
     class Meta:
         model = Product

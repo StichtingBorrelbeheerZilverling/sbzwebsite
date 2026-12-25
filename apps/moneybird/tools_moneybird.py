@@ -49,12 +49,13 @@ class Moneybird:
                 request.build_absolute_uri(reverse('moneybird:code')),
                 "sales_invoices settings",
             ))
-        except MoneybirdRateLimitExceededException as e:
-            messages.error(request, "Rate limit exceeded, try again after {} seconds.".format(e.response.headers['RateLimit-Remaining']))
-            return None, redirect('moneybird:index')
+        
         except MoneybirdAPIException as e:
-            messages.error(request, "An error occurred while connecting to the Moneybird API: {}".format(e.response.text))
-            return None, redirect('moneybird:index')
+            if isinstance(e, MoneybirdRateLimitExceededException):
+                messages.error(request, "Rate limit exceeded, try again after {} seconds.".format(e.response.headers['RateLimit-Remaining']))
+            else:
+                messages.error(request, "An error occurred while connecting to the Moneybird API: {}".format(e.response.text))
+                return None, redirect('moneybird:index')
 
     def _auth(self):
         # Moneybird Access Tokens currently do not expire, but they may add this in the future
@@ -170,17 +171,18 @@ class Moneybird:
             if customer.moneybird_id:
                 try:
                     self.get_customer(customer.moneybird_id)
+                    return
 
                 except MoneybirdNotFoundException:
-                    messages.error(request, "Moneybird customer does not exist. Removing Moneybird ID for customer {}.".format(customer.alexia_name))
                     customer.moneybird_id = ""
                     customer.save()
-        
-            if not customer.moneybird_id:
-                response = self.create_customer(customer.as_moneybird_dict())
-                customer.moneybird_id = response.json()['id']
-                customer.save()
-                messages.success(request, "Customer {} created successfully in Moneybird.".format(customer.alexia_name))
+
+            messages.error(request, "Moneybird customer does not exist for customer {}.".format(customer.alexia_name))
+            
+            response = self.create_customer(customer.as_moneybird_dict())
+            customer.moneybird_id = response.json()['id']
+            customer.save()
+            messages.success(request, "Customer {} created successfully in Moneybird.".format(customer.alexia_name))
 
     def create_missing_products(self, request, orders):
         from apps.moneybird.models import Product

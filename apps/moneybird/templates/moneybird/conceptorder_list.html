@@ -21,9 +21,19 @@
         </p>
         <ul>
         {% for product in new_products %}
-            <li>
-                Please map the new product "<a href="#" class="btn btn-link p-0" data-toggle="modal" data-target="#edit-Product-{{ product.pk }}">{{ product }}</a>" to a Product Type.
-            </li>
+            {% if not product.product_type and not product.moneybird_id %}
+                <li>
+                    Please map the product "<a href="#" class="btn btn-link p-0" data-toggle="modal" data-target="#edit-Product-{{ product.pk }}">{{ product }}</a>" to a Product Type and set a price.
+                </li>
+            {% elif not product.product_type %}
+                <li>
+                    Please map the product "<a href="#" class="btn btn-link p-0" data-toggle="modal" data-target="#edit-Product-{{ product.pk }}">{{ product }}</a>" to a Product Type.
+                </li>
+            {% elif not product.moneybird_id %}
+                <li>
+                    Please set a price for the product "<a href="#" class="btn btn-link p-0" data-toggle="modal" data-target="#edit-Product-{{ product.pk }}">{{ product }}</a>".
+                </li>
+            {% endif %}
         {% endfor %}
         {% for product_type in new_product_types %}
             <li>
@@ -37,7 +47,7 @@
         Pending Concept Orders
     </h1>
     <p>
-        {% if conceptorder_list and not new_products and not new_customers and not new_product_types %}
+        {% if conceptorder_list and not new_products and not new_product_types %}
             <button type="button" data-toggle="modal" class="btn btn-primary" data-target="#confirm-send-all">
                 Send All
             </button>
