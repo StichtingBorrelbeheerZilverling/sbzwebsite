@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.urls import reverse_lazy
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.generic import FormView, ListView, DeleteView, CreateView, UpdateView, View
 from django.views.generic.base import RedirectView
 from django.views.generic.detail import DetailView
@@ -370,6 +371,16 @@ class ProductUpdate(LoginRequiredMixin, View):
     template_name = 'moneybird/forms/product_form.html'
     success_url = reverse_lazy('moneybird:products')
 
+    def get_success_url(self, request):
+        referer = request.META.get('HTTP_REFERER')
+        if referer and url_has_allowed_host_and_scheme(
+            referer,
+            allowed_hosts={request.get_host()},
+            require_https=request.is_secure(),
+        ):
+            return referer
+        return self.success_url
+
     def post(self, request, *args, **kwargs):
         form = self.form_class(request.POST, instance=self.model.objects.get(pk=self.kwargs['pk']))
 
@@ -388,7 +399,7 @@ class ProductUpdate(LoginRequiredMixin, View):
             # Only update Moneybird if product name, type, or moneybird_id has changed
             if (old_name == new_name) and (old_type == new_type) and (old_mb_id == new_mb_id) and (price is None):
                 form.save()
-                return redirect(self.success_url)
+                return redirect(self.get_success_url(request))
 
 
             moneybird, do_redirect = Moneybird.instantiate_or_redirect(request)
@@ -422,7 +433,7 @@ class ProductUpdate(LoginRequiredMixin, View):
             if not sync_failed:
                 form.save()
 
-            return redirect(self.success_url)
+            return redirect(self.get_success_url(request))
 
         else:
             return render(request, self.template_name, {'form': form})
