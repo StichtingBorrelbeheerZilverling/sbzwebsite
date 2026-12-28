@@ -39,7 +39,8 @@ class Customer(models.Model):
 
     def __str__(self):
         return self.alexia_name
-    
+
+    # Creating JSON dictionary for Moneybird API
     def as_moneybird_dict(self):
         return {
             "company_name": self.alexia_name,
@@ -95,6 +96,7 @@ class ConceptOrderDrink(models.Model):
     def __str__(self):
         return self.name
 
+    # Creating order line list for Moneybird API
     def as_moneybird(self):
         period = self.date.strftime("%Y%m%d..%Y%m%d")
         order_lines = []
@@ -134,7 +136,8 @@ class Product(models.Model):
 
     def __str__(self):
         return self.alexia_name
-    
+
+    # Creating JSON dictionary for Moneybird API
     def as_moneybird_dict(self, price=None):
         result = {
             "ledger_account_id": self.product_type.ledger_account_id,

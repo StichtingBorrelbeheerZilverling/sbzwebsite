@@ -5,7 +5,6 @@ from django.contrib import messages
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.urls import reverse_lazy
-from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.generic import FormView, ListView, DeleteView, CreateView, UpdateView, View
 from django.views.generic.base import RedirectView
 from django.views.generic.detail import DetailView
@@ -15,8 +14,7 @@ from django.db.models.deletion import ProtectedError
 from apps.moneybird.forms import CustomerForm, FileForm, OrderForm, ProductForm, ProductTypeForm, ConceptOrderDrinkForm, ConceptOrderDrinkLineForm
 from apps.moneybird.tools_moneybird import Moneybird
 from apps.moneybird.exceptions import MoneybirdAPIException, MoneybirdNotFoundException, MoneybirdRateLimitExceededException, MoneybirdAccountLimitReachedException
-from apps.util.profiling import profile
-from .models import Settings, Customer, Product, ProductType, ConceptOrder, ConceptOrderDrink, ConceptOrderDrinkLine
+from apps.moneybird.models import Settings, Customer, Product, ProductType, ConceptOrder, ConceptOrderDrink, ConceptOrderDrinkLine
 
 
 class Index(LoginRequiredMixin, ListView):
@@ -34,6 +32,7 @@ class Index(LoginRequiredMixin, ListView):
             drink__order__in=pending_orders
         ).values_list('product_id', flat=True)
 
+        # New products are those in the pending concept orders without product type or Moneybird ID
         context['new_products'] = Product.objects.filter(
             pk__in=pending_product_ids
         ).filter(
@@ -42,6 +41,7 @@ class Index(LoginRequiredMixin, ListView):
             Q(moneybird_id__exact="")
         ).distinct()
 
+        # New product types are those in the pending concept orders without Moneybird Ledger Account ID
         context['new_product_types'] = ProductType.objects.filter(
             pk__in=Product.objects.filter(pk__in=pending_product_ids).values_list('product_type_id', flat=True)
         ).filter(
@@ -218,6 +218,7 @@ class OrdersCreateFromFile(LoginRequiredMixin, FormView):
             # If the product already exists, we only update the name
             else:
                 if product_obj.alexia_name != product_name:
+                    messages.warning(request, "Name of product {} was changed to {}.".format(product_obj.alexia_name, product_name))
                     product_obj.alexia_name = product_name
                     product_obj.save()
 
@@ -256,8 +257,8 @@ class OrdersCreateFromFile(LoginRequiredMixin, FormView):
         return super(OrdersCreateFromFile, self).form_valid(form)
 
 
-class OrdersCreate(LoginRequiredMixin, FormView):
-    # Option to create an order manually
+class OrderCreate(LoginRequiredMixin, FormView):
+    # View to create an order manually
     model = ConceptOrder
     form_class = OrderForm
     template_name = 'moneybird/forms/conceptorder_form.html'
@@ -312,6 +313,7 @@ class OrdersSendSelectedView(LoginRequiredMixin, View):
                     continue
 
                 try:
+                    # Create the invoice in Moneybird for the order
                     moneybird_order = order.as_moneybird()
                     moneybird.create_invoice(moneybird_order)
 
@@ -372,14 +374,8 @@ class ProductUpdate(LoginRequiredMixin, View):
     success_url = reverse_lazy('moneybird:products')
 
     def get_success_url(self, request):
-        referer = request.META.get('HTTP_REFERER')
-        if referer and url_has_allowed_host_and_scheme(
-            referer,
-            allowed_hosts={request.get_host()},
-            require_https=request.is_secure(),
-        ):
-            return referer
-        return self.success_url
+        # Success URL is originating URL
+        return request.META.get('HTTP_REFERER') or self.success_url
 
     def post(self, request, *args, **kwargs):
         form = self.form_class(request.POST, instance=self.model.objects.get(pk=self.kwargs['pk']))
@@ -396,7 +392,7 @@ class ProductUpdate(LoginRequiredMixin, View):
             new_mb_id = product.moneybird_id
             price = form.cleaned_data["price"]
 
-            # Only update Moneybird if product name, type, or moneybird_id has changed
+            # Only update Moneybird if product name, type, moneybird_id, or price has changed
             if (old_name == new_name) and (old_type == new_type) and (old_mb_id == new_mb_id) and (price is None):
                 form.save()
                 return redirect(self.get_success_url(request))
@@ -413,12 +409,14 @@ class ProductUpdate(LoginRequiredMixin, View):
                         moneybird.update_product(new_mb_id, product.as_moneybird_dict(None if price is None else price))
                         messages.success(request, "Product {} updated successfully in Moneybird.".format(product.alexia_name))
                     except MoneybirdNotFoundException:
+                        # If product does not exist, remove the existing ID and create a new product
                         messages.error(request, "Moneybird Product does not exist for product {}.".format(product.alexia_name))
                         product.moneybird_id = ""
                         moneybird.create_missing_product(product, 0 if price is None else price)
                         messages.success(request, "Product {} created successfully in Moneybird.".format(product.alexia_name))
 
                 else:
+                    # If no Moneybird ID was filled in, create a new product
                     moneybird.create_missing_product(product, 0 if price is None else price)
                     messages.success(request, "Product {} created successfully in Moneybird.".format(product.alexia_name))
 
@@ -429,7 +427,7 @@ class ProductUpdate(LoginRequiredMixin, View):
                     messages.error(request, "Failed to update product in Moneybird: {}: {}".format(e, e.response.text))
                 sync_failed = True
 
-            # Only save when Moneybird has succesfully updated the product
+            # Only actually save when Moneybird has succesfully updated the product
             if not sync_failed:
                 form.save()
 
@@ -537,7 +535,6 @@ class ProductTypeUpdate(LoginRequiredMixin, UpdateView):
 
         else:
             return render(request, self.template_name, {'form': form})
-
 
 
 class ProductTypeDelete(LoginRequiredMixin, DeleteView):

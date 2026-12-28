@@ -4,7 +4,6 @@ from datetime import datetime
 from django.forms import ModelForm, CharField
 from django import forms
 
-
 from apps.moneybird.models import Customer, Product, ProductType, ConceptOrder, ConceptOrderDrink, ConceptOrderDrinkLine
 from apps.util.forms import CachingModelChoiceField
 
@@ -122,6 +121,7 @@ class CustomerForm(ModelForm):
 
 
 class ProductForm(ModelForm):
+    # Adding extra price field for creation of Moneybird product
     price = forms.DecimalField(
         max_digits=10,
         decimal_places=2,

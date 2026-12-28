@@ -23,13 +23,11 @@ class VatRateAdmin(admin.ModelAdmin):
     list_display = ('vat_rate', 'moneybird_id')
     list_editable = ('moneybird_id',)
 
-
 admin.site.register(models.Settings, SettingsAdmin)
 admin.site.register(models.Product, ProductAdmin)
 admin.site.register(models.Customer, CustomerAdmin)
 admin.site.register(models.ProductType, ProductTypeAdmin)
 admin.site.register(models.VatRate, VatRateAdmin)
-
 admin.site.register(models.ConceptOrder)
 admin.site.register(models.ConceptOrderDrink)
 admin.site.register(models.ConceptOrderDrinkLine)

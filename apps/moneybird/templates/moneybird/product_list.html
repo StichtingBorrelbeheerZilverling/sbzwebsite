@@ -52,6 +52,7 @@
         </tbody>
     </table>
     <script>
+        // Normal messages are dismissed after 5 seconds, warnings and errors after 15 seconds
         document.addEventListener("DOMContentLoaded", function() {
         document.querySelectorAll('.auto-dismiss').forEach(function(el) {
             const dismissAfter = el.classList.contains('alert-danger') || el.classList.contains('alert-warning')
