@@ -146,10 +146,14 @@ class Moneybird:
 
     def _get_administration(self):
         # We expect the OAuth application to only have one active connection
-        #TODO add exception for multiple administrations
+        administrations = self._get("administrations").json()
+        if len(administrations) > 1:
+            return MoneybirdAdministrationException("More than one administration linked to OAuth application. This should be impossible.")
+        elif len(administrations) < 1:
+            return MoneybirdAdministrationException("No administration linked to OAuth application. This should be impossible.")
         return self._get("administrations").json()[0]
     
-    @staticmethod  
+    @staticmethod
     def _response_handling(response):
         if response.status_code == 404:
             raise MoneybirdNotFoundException("Requested resource not found in Moneybird API", response=response)

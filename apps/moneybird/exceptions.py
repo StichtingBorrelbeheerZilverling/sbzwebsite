@@ -46,3 +46,8 @@ class MoneybirdInternalServerErrorException(MoneybirdAPIException):
     def __init__(self, message, response):
         super().__init__(message, response)
         self.response = response
+
+class MoneybirdAdministrationException(MoneybirdAPIException):
+    def __init__(self, message, response):
+        super().__init__(message, response)
+        self.response = response
