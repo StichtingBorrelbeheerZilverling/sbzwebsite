@@ -29,6 +29,7 @@ class Moneybird:
         self.created_at = Settings.get("token_created_at")
         self.expires_in = Settings.get("token_expires_in")
 
+        # Currently, Moneybird API tokens do not expire, but if they change this in the future, and expires_in is added.
         if self.created_at and self.expires_in:
             self.access_token_expiry = datetime.fromtimestamp(float(self.created_at), tz=timezone.utc) + timedelta(seconds=int(self.expires_in)-Moneybird.EXPIRE_MARGIN)
         else:
@@ -39,6 +40,7 @@ class Moneybird:
 
     @staticmethod
     def instantiate_or_redirect(request, *args, **kwargs):
+        # Function to instantiate a Moneybird instance or redirect to Moneybird OAuth page
         try:
             # Try to make an instance and authenticate
             return Moneybird(request, *args, **kwargs), None
@@ -58,6 +60,8 @@ class Moneybird:
                 return None, redirect('moneybird:index')
 
     def _auth(self):
+        # Function to authenticate with the Moneybird API
+
         # Moneybird Access Tokens currently do not expire, but they may add this in the future
         now = datetime.now(tz=timezone.utc)
         if not self.access_token_expiry:
@@ -88,6 +92,7 @@ class Moneybird:
             raise TokensNotPresentException("Tokens are not valid, request new auth code.")
 
     def _request_token(self, token_type, token, grant_type):
+        # Function to request a token from the Moneybird API
         from apps.moneybird.models import Settings
         response = requests.post(Moneybird.OAUTH_URL + "token", data={
             token_type: token,
@@ -105,6 +110,7 @@ class Moneybird:
         self.created_at = data['created_at']
         self.access_token_expiry = None
 
+        # Currently, Moneybird API tokens do not expire, but if they change this in the future, and expires_in is added.
         if 'expires_in' in data:
             self.expires_in = data['expires_in']
             self.access_token_expiry = datetime.now(tz=timezone.utc) + timedelta(seconds=int(data['expires_in'])-Moneybird.EXPIRE_MARGIN)
@@ -140,9 +146,11 @@ class Moneybird:
 
     def _get_administration(self):
         # We expect the OAuth application to only have one active connection
+        #TODO add exception for multiple administrations
         return self._get("administrations").json()[0]
     
-    def _response_handling(self, response):
+    @staticmethod  
+    def _response_handling(response):
         if response.status_code == 404:
             raise MoneybirdNotFoundException("Requested resource not found in Moneybird API", response=response)
 
@@ -165,6 +173,7 @@ class Moneybird:
         return response
     
     def create_missing_customers(self, request, orders):
+        # Function to create missing customers in Moneybird when orders are sent
         from apps.moneybird.models import Customer
 
         for customer in Customer.objects.filter(pk__in=orders.values_list('customer_id', flat=True).distinct()):
@@ -176,15 +185,14 @@ class Moneybird:
                 except MoneybirdNotFoundException:
                     customer.moneybird_id = ""
                     customer.save()
-
-            messages.error(request, "Moneybird customer does not exist for customer {}.".format(customer.alexia_name))
             
             response = self.create_customer(customer.as_moneybird_dict())
             customer.moneybird_id = response.json()['id']
             customer.save()
-            messages.success(request, "Customer {} created successfully in Moneybird.".format(customer.alexia_name))
+            messages.success(request, "Moneybird Customer does not exist yet. Customer {} created successfully in Moneybird.".format(customer.alexia_name))
 
     def create_missing_products(self, request, orders):
+        # Function to create missing products in Moneybird when orders are sent
         from apps.moneybird.models import Product
         
         for product in Product.objects.filter(pk__in=orders.values_list('conceptorderdrink__conceptorderdrinkline__product', flat=True).distinct()):

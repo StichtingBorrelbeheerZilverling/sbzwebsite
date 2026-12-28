@@ -24,7 +24,7 @@ urlpatterns = [
     url(r'^order/(?P<pk>[0-9]+)$', view=views.ConceptOrderView.as_view(), name='order_view'),
     url(r'^order/(?P<pk>[0-9]+)/delete$', view=views.ConceptOrderDelete.as_view(), name='order_delete'),
     url(r'^order/createFromFile$', view=views.OrdersCreateFromFile.as_view(), name='orders_create_from_file'),
-    url(r'^order/create$', view=views.OrdersCreate.as_view(), name='orders_create'),
+    url(r'^order/create$', view=views.OrderCreate.as_view(), name='orders_create'),
     url(r'^order/sendAll$', view=views.OrdersSendAllView.as_view(), name='orders_send_all'),
     url(r'^order/sendSelected$', view=views.OrdersSendSelectedView.as_view(), name='orders_send_selected'),
 
