@@ -114,5 +114,3 @@ STATIC_URL = '/static/'
 LOGIN_URL = 'admin:login'
 
 MESSAGE_STORAGE = 'django.contrib.messages.storage.cookie.CookieStorage'
-
-HORNET_FORBID_REMOVAL = ["supernerd@sbz.utwente.nl"]

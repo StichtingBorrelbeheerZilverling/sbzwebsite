@@ -170,6 +170,3 @@ FULL_URL_PREFIX = env('FULL_URL_PREFIX', default='https://www.sbz.utwente.nl')
 FULL_LIVE_URL_PREFIX = env('FULL_LIVE_URL_PREFIX', default='wss://www.sbz.utwente.nl/ws')
 FULL_LIVE_URL_HOST = env('FULL_LIVE_URL_HOST', default='www.sbz.utwente.nl')
 FULL_LIVE_URL_PORT = env('FULL_LIVE_URL_PORT', default=80)
-
-HORNET_CLIENT_ID = env('HORNET_CLIENT_ID', default='')
-HORNET_CLIENT_SECRET = env('HORNET_CLIENT_SECRET', default='')
