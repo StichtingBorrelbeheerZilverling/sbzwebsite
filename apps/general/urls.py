@@ -6,7 +6,7 @@ app_name = 'general'
 
 urlpatterns = [
     url(r'^$', view=views.index, name='index'),
-    url(r'^construction/', view=views.construction, name='construction'),
+    url(r'^structure/', view=views.structure, name='structure'),
     url(r'^contact/', view=views.contact, name='contact'),
 
     url(r'^login$', view=views.login, name='login'),
