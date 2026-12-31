@@ -48,7 +48,6 @@ INSTALLED_APPS = [
     'apps.multivers.apps.MultiversConfig',
     'apps.moneybird.apps.MoneybirdConfig',
     'apps.grolsch.apps.GrolschConfig',
-    'apps.mail.apps.MailConfig',
     'apps.flowguard',
     'apps.hygiene.apps.HygieneConfig',
 ]
