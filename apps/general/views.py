@@ -16,6 +16,10 @@ def contact(request):
     return render(request, 'general/contact.html', {'active_id': 'contact'})
 
 
+def previous_boards(request):
+    return render(request, 'general/previous_boards.html')
+
+
 @require_POST
 def login(request):
     post = request.POST
