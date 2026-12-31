@@ -4,7 +4,6 @@ Django settings for sbzwebsite project.
 
 import os
 
-from django.utils.translation import gettext_lazy as _
 
 # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -17,19 +16,8 @@ DEFAULT_FROM_EMAIL = 'SBZ <sbz@localhost>'
 EMAIL_SUBJECT_PREFIX = '[SBZ] '
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
-# I18n/L10n
-LANGUAGE_CODE = 'nl-nl'
-LANGUAGES = [
-    ('nl', _('Dutch')),
-    ('en', _('English')),
-]
-LOCALE_PATHS = [
-    os.path.join(BASE_DIR, 'locale'),
-]
-
 TIME_ZONE = 'Europe/Amsterdam'
-USE_I18N = True
-USE_L10N = True
+USE_I18N = False
 USE_TZ = True
 
 # Application definition
@@ -55,11 +43,9 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
-    'django.middleware.locale.LocaleMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
-    # 'django.contrib.auth.middleware.SessionAuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'debug_toolbar.middleware.DebugToolbarMiddleware',

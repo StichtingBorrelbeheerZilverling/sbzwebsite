@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load i18n bootstrap_form %}
+{% load bootstrap_form %}
 
 {% block content %}
     {% if new_products or new_customers or new_locations %}
@@ -11,25 +11,19 @@
     {% for product in new_products %}
         <li>
             {% url 'multivers:product_edit' product.pk as product_url %}
-            {% blocktrans %}
-                Please map the new product "<a href="{{ product_url }}">{{ product }}</a>" to a multivers ID and name.
-            {% endblocktrans %}
+            Please map the new product "<a href="{{ product_url }}">{{ product }}</a>" to a multivers ID and name.
         </li>
     {% endfor %}
     {% for customer in new_customers %}
         <li>
             {% url 'multivers:customer_edit' customer.pk as customer_url %}
-            {% blocktrans %}
-                Please map the new customer "<a href="{{ customer_url }}">{{ customer }}</a>" to a multivers ID.
-            {% endblocktrans %}
+            Please map the new customer "<a href="{{ customer_url }}">{{ customer }}</a>" to a multivers ID.
         </li>
     {% endfor %}
     {% for location in new_locations %}
         <li>
             {% url 'multivers:location_update' location.pk as location_url %}
-            {% blocktrans %}
-                Please update the discount type of the new location "<a href="{{ location_url }}">{{ location }}</a>".
-            {% endblocktrans %}
+            Please update the discount type of the new location "<a href="{{ location_url }}">{{ location }}</a>".
         </li>
     {% endfor %}
     </ul>

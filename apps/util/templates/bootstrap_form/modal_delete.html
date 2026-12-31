@@ -1,4 +1,5 @@
-{% load i18n verbose_name %}
+{% load verbose_name %}
+
 <form method="POST" action="{{ action }}">
     {% csrf_token %}
     <div class="modal fade" id="delete-{{ obj|class_name }}-{{ obj.pk }}" tabindex="-1" role="dialog"
@@ -12,9 +13,7 @@
                     </button>
                 </div>
                 <div class="modal-body">
-                    {% blocktrans %}
-                        Are you sure you want to delete "{{ obj }}"?
-                    {% endblocktrans %}
+                    Are you sure you want to delete "{{ obj }}"?
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>

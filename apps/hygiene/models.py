@@ -1,5 +1,4 @@
 from django.db import models
-from django.utils.translation import gettext_lazy as _
 
 
 class CheckDay(models.Model):
@@ -32,9 +31,9 @@ class CheckItem(models.Model):
 
 class CheckDayItem(models.Model):
     RESULT_CHOICES = [
-        ('GOOD', _('✓')),
-        ('ACCEPT', _('~')),
-        ('BAD', _('✗')),
+        ('GOOD', '✓'),
+        ('ACCEPT', '~'),
+        ('BAD', '✗'),
     ]
 
     item = models.ForeignKey("hygiene.CheckItem", models.CASCADE)
