@@ -1,4 +1,5 @@
-{% load i18n bootstrap_form verbose_name %}
+{% load bootstrap_form verbose_name %}
+
 <form method="POST" action="{{ action }}" enctype="multipart/form-data">
     {% csrf_token %}
     <div class="modal fade" id="edit-{{ obj|class_name }}-{{ obj.pk }}" tabindex="-1" role="dialog"

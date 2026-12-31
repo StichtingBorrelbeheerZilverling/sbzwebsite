@@ -1,6 +1,5 @@
 from django.contrib import messages
 from django.shortcuts import render, redirect
-from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_POST
 from django.contrib.auth import logout as django_logout, authenticate, login as django_login
 
@@ -22,13 +21,13 @@ def login(request):
     post = request.POST
 
     if "username" not in post or "password" not in post:
-        messages.add_message(request, messages.ERROR, _("Please provide a username and password"))
+        messages.error(request, "Please provide a username and password")
         return redirect('general:index')
 
     user = authenticate(username=post['username'], password=post['password'])
 
     if user is None:
-        messages.add_message(request, messages.ERROR, _("Incorrect username or password"))
+        messages.error(request, "Incorrect username or password")
         return redirect('general:index')
 
     django_login(request, user)

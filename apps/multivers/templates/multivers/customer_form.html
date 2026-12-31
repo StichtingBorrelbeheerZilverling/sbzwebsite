@@ -1,8 +1,10 @@
 {% extends 'base.html' %}
+{% load bootstrap_form %}
+
 {% block content %}
     <form action="#" method="post" class="form">
         {% csrf_token %}
-        {{ form.as_p }}
+        {{ form|bootstrap_form }}
         <button type="submit">Update</button>
     </form>
     <a href="{% url 'multivers:index' %}">Back</a>
