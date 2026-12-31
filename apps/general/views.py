@@ -9,8 +9,8 @@ def index(request):
     return render(request, 'general/frontpage.html', {'active_id': 'home'})
 
 
-def construction(request):
-    return render(request, 'general/construction.html', {'active_id': 'construction'})
+def structure(request):
+    return render(request, 'general/structure.html', {'active_id': 'structure'})
 
 
 def contact(request):
