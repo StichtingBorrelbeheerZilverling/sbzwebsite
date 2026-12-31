@@ -1,6 +1,5 @@
 .idea
 sbz.db
-*.png
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
@@ -91,6 +90,3 @@ ENV/
 
 # Rope project settings
 .ropeproject
-
-# django shizzle
-/static/
