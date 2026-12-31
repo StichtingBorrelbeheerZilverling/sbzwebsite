@@ -21,13 +21,13 @@ def login(request):
     post = request.POST
 
     if "username" not in post or "password" not in post:
-        messages.add_message(request, messages.ERROR, "Please provide a username and password")
+        messages.error(request, "Please provide a username and password")
         return redirect('general:index')
 
     user = authenticate(username=post['username'], password=post['password'])
 
     if user is None:
-        messages.add_message(request, messages.ERROR, "Incorrect username or password")
+        messages.error(request, "Incorrect username or password")
         return redirect('general:index')
 
     django_login(request, user)
